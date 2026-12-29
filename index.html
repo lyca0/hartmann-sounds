@@ -30,8 +30,6 @@ a{color:var(--dim);font-size:13px;text-underline-offset:3px;text-decoration:none
 a:hover{color:var(--fg);text-decoration:underline}
 .artist,.status,.num,footer,#privacy,#how,#tune p,#copied,#note{font-size:13px;color:var(--dim)}
 #note:not(:empty){padding:10px 0;color:var(--fg)}
-#note.waiting{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:18px 0;color:var(--dim)}
-#note.waiting a{background:var(--paper);color:#121212;padding:9px 15px;border-radius:5px;font-weight:600;font-size:14px}
 .num,.time,#localTime,.chapters span{font-variant-numeric:tabular-nums}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) clamp(78px,8vw,100px) minmax(0,1fr);column-gap:14px;margin:16px 0 0}
 .pair:not(.localpair):not(:has(.youtube)){grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -203,7 +201,7 @@ footer a{color:inherit;font-size:inherit;text-decoration:underline}
 <article class="deck active" id="deck0">
 <div class="bar">
 <div class="flex"><span class="letter">A</span><strong data-t="original"></strong><span class="artist">ZUN</span></div>
-<div class="flex"><span class="status" id="status0"></span><a id="out0" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=6YMP-IjytuA">YouTube ↗</a></div>
+<div class="flex"><span class="status" id="status0"></span><a id="out0" target="_blank" rel="noopener" hidden>YouTube ↗</a></div>
 </div>
 <div class="view" id="view0"></div>
 </article>
@@ -237,7 +235,6 @@ footer a{color:inherit;font-size:inherit;text-decoration:underline}
 <section id="sheet" aria-labelledby="sheetTitle">
 <h2 id="sheetTitle" data-t="sheetTitle"></h2>
 <table aria-labelledby="sheetTitle"><thead id="tonesHead"></thead><tbody id="tones"></tbody></table>
-<p class="legend" id="legend"></p>
 <h2 id="mixerName"></h2><dl id="mixer"></dl>
 </section>
 <footer id="credits"></footer>
@@ -285,21 +282,12 @@ const texts={
  localLink:['이 주소는 이 PC에서만 열려요.','このリンクはこのPC専用です。','This preview link only works on this computer.'],
  tuneNote:['선택한 구간의 곡 위치와 두 영상의 첫 박을 함께 저장해요.','選んだ曲位置と両動画の開始時刻をリンクに保存します。','The link remembers both offsets and the selected passage.']
 };
-texts.pending=['재현 영상이 공개되면 여기서 원곡과 번갈아 들을 수 있어요.','再現動画の公開後は、このページで原曲と聴き比べられます。','Once the recreation is live, you can switch between both versions here.'];
-texts.listenOriginal=['YouTube에서 원곡 듣기 ↗','YouTubeで原曲を聴く ↗','Listen to the original on YouTube ↗'];
+texts.pending=['v27 본편 등록 전 미리보기','v27 本編登録前のプレビュー','Preview · waiting for the v27 video'];
 const segments=[[0,["7/8 도입","8分の7拍子","7/8 intro"]],[20.258,["첫 4/4 전환","4拍子へ","Into 4/4"]],[31.687,["7/8 가속","加速する7/8","7/8 accelerando"]],[62.39,["솔로 직전 4/4","ソロ前の4拍子","4/4 build-up"]],[73.873,["피아노 솔로","ピアノソロ","Piano solo"]],[120.777,["7/8 리프 복귀","7/8のリフへ","7/8 reprise"]]];
 const local=false;
 function source(){
- const pair=/*VIDEO_PAIR*/null;
- if(!pair){
-  for(const el of document.querySelectorAll('#pair, .control, .part, #chapters, #specific'))el.hidden=true;
-  $('connect').disabled=true;
-  const note=$('note'),link=$('out0'),msg=document.createElement('span');
-  note.classList.add('waiting');
-  link.dataset.t='listenOriginal';msg.dataset.t='pending';
-  note.append(link,msg);
-  return {init(){}};
- }
+ const pair={"ids":["6YMP-IjytuA","rNtgS7j8vlI"],"defaults":[0.004,6]};
+ if(!pair)return {init(){ $('connectBox').hidden=false;$('connect').disabled=true;$('connect').dataset.t='pending';$('connect').textContent=t('pending');$('privacy').hidden=true; }};
  const {ids,defaults}=pair,players=[],loaded=[false,false];
  ids.forEach((id,i)=>{const a=$('out'+i);a.href='https://www.youtube.com/watch?v='+id;a.hidden=false});
  const offset=defaults.map((d,i)=>{let s=hash.get(i?'b':'a');return s&&Number.isFinite(+s)&&+s>=0&&+s<=300?+s:d});
@@ -528,9 +516,9 @@ function source(){
  };
  return api;
 }
-const soundNotes={"en":{"columns":["Part","Sound source / Patch","Layers &amp; effects"],"table":[["Kick","Wizoo · Gator Kit\u003csmall>GT01CKicks 9\u003c/small>","One sample, three positions across the stereo field. Listen for the left and right kicks first."],["Snare","Wizoo · Gator Kit\u003csmall>GT02ASnares 7 / GT02BSnares 6\u003c/small>","MIDI keys 38 and 40 trigger different snare samples."],["Cymbals","Wizoo · Gator Kit\u003csmall>GT05 Hihat4 1 / 3 · GT06 Rides 7 · GT07 Crashes 8\u003c/small>","Both hi-hats sit on the left, the ride in the center and the crash slightly to the right."],["Rock Bass","EDIROL · Super Quartet\u003csmall>Rock Bass (R)\u003c/small>","Panned right. A 60 Hz low shelf cuts 7 dB as the piano solo begins."],["Jazz Bass","EDIROL · Super Quartet\u003csmall>Jazz Bass (L)\u003c/small>","Panned left. An 85 Hz low shelf cuts 5 dB in the same passage."],["OB Square","ZENOLOGY · SD-90\u003csmall>OB Square\u003c/small>","At 03:12 the square wave plays one octave below the strings."],["Strings","ZENOLOGY · SD-90\u003csmall>St.Strings\u003c/small>","During the piano solo, the string EQ cuts 300 Hz and boosts 900 Hz."],["Piano","EDIROL · Super Quartet\u003csmall>St.Concert\u003c/small>","Listen for the clavinet doubling the piano at 03:27. The piano plays alone at 04:15."],["Clavinet","ZENOLOGY · SD-90 · Attack Clav 2\u003csmall>Touhou One · Attack Clav 1 &amp; 2 (L)\u003c/small>","In the main solo, the left clavinet echoes the piano 1¼ beats later."],["Saw","ZENOLOGY · SD-90\u003csmall>Oct.JP Saw\u003c/small>","The electric piano joins the saw lead in unison at 03:35."],["Electric piano","ZENOLOGY · SD-90\u003csmall>Brite FM EP\u003c/small>","The electric piano plays alone just before the full ensemble returns at 03:43."],["Flute","Touhou One\u003csmall>Flute vib\u003c/small>","Light reverb on low chords. The flute and piano play a short duet at the end."]],"legend":"The video groups the flute and left clavinet under “ZENOLOGY · SD-90.” Both parts use Touhou One.","mixer":"FL Studio mixer","fx":[["Part EQ","Fruity Parametric EQ 2"],["Reverb send","Fruity Reeverb 2"],["Master","Fruity Parametric EQ 2 → Fruity Limiter"],["Drum samples","Wizoo Processed Studio Kits · Gator Kit"]],"credits":"Game and music by ZUN / Team Shanghai Alice　·　Recreation by Lyca　·　Touhou Project fan work"},"ja":{"columns":["パート","音源・音色","重ね方とエフェクト"],"table":[["Kick","Wizoo · Gator Kit\u003csmall>GT01CKicks 9\u003c/small>","同じ音を左・中央・右に配置。まず左右のキックが入ります。"],["Snare","Wizoo · Gator Kit\u003csmall>GT02ASnares 7 / GT02BSnares 6\u003c/small>","MIDIキー38と40で2種類のスネアを鳴らし分けます。"],["Cymbals","Wizoo · Gator Kit\u003csmall>GT05 Hihat4 1 / 3 · GT06 Rides 7 · GT07 Crashes 8\u003c/small>","ハイハットは左、ライドは中央、クラッシュはやや右に配置。"],["Rock Bass","EDIROL · Super Quartet\u003csmall>Rock Bass (R)\u003c/small>","右寄り。ピアノソロの冒頭は60 Hzのローシェルフで低域を7 dBカット。"],["Jazz Bass","EDIROL · Super Quartet\u003csmall>Jazz Bass (L)\u003c/small>","左寄り。同じ区間で85 Hzのローシェルフを使い、低域を5 dBカット。"],["OB Square","ZENOLOGY · SD-90\u003csmall>OB Square\u003c/small>","03:12から、ストリングスの1オクターブ下に矩形波を重ねます。"],["Strings","ZENOLOGY · SD-90\u003csmall>St.Strings\u003c/small>","ピアノソロではストリングスの300 Hzを抑え、900 Hzを持ち上げます。"],["Piano","EDIROL · Super Quartet\u003csmall>St.Concert\u003c/small>","03:27からクラビネットとユニゾンに。04:15でピアノだけが残ります。"],["Clavinet","ZENOLOGY · SD-90 · Attack Clav 2\u003csmall>Touhou One · Attack Clav 1 &amp; 2 (L)\u003c/small>","本編のソロ後半では、左のクラビネットがピアノの1.25拍後を追います。"],["Saw","ZENOLOGY · SD-90\u003csmall>Oct.JP Saw\u003c/small>","03:35でシンセリードにエレピが重なります。"],["Electric piano","ZENOLOGY · SD-90\u003csmall>Brite FM EP\u003c/small>","03:43に全パートが戻る直前、エレピだけで同じフレーズを弾きます。"],["Flute","Touhou One\u003csmall>Flute vib\u003c/small>","低い和音に薄くリバーブをかけ、最後はピアノと短い二重奏を奏でます。"]],"legend":"映像の「ZENOLOGY · SD-90」表記には、Touhou Oneで鳴らしたフルートと左のクラビネットも含まれます。","mixer":"FL Studio ミキサー","fx":[["パート別EQ","Fruity Parametric EQ 2"],["センドリバーブ","Fruity Reeverb 2"],["マスター","Fruity Parametric EQ 2 → Fruity Limiter"],["ドラム音源","Wizoo Processed Studio Kits · Gator Kit"]],"credits":"原作・作曲　ZUN / 上海アリス幻樂団　·　再現　Lyca　·　東方Project二次創作"},"ko":{"columns":["파트","음원과 음색","악기 조합과 이펙트"],"table":[["Kick","Wizoo · Gator Kit\u003csmall>GT01CKicks 9\u003c/small>","같은 샘플을 왼쪽, 중앙, 오른쪽에 배치했습니다. 처음엔 좌우 킥이 들립니다."],["Snare","Wizoo · Gator Kit\u003csmall>GT02ASnares 7 / GT02BSnares 6\u003c/small>","MIDI 건반 38번과 40번에 서로 다른 스네어 샘플을 배정했습니다."],["Cymbals","Wizoo · Gator Kit\u003csmall>GT05 Hihat4 1 / 3 · GT06 Rides 7 · GT07 Crashes 8\u003c/small>","하이햇은 왼쪽에, 라이드는 중앙에, 크래시는 중앙에서 살짝 오른쪽에 뒀습니다."],["Rock Bass","EDIROL · Super Quartet\u003csmall>Rock Bass (R)\u003c/small>","오른쪽 베이스는 피아노 솔로 초반에 저역을 60 Hz 기준으로 7 dB 줄였습니다."],["Jazz Bass","EDIROL · Super Quartet\u003csmall>Jazz Bass (L)\u003c/small>","왼쪽 베이스는 같은 구간에서 저역을 85 Hz 기준으로 5 dB 줄였습니다."],["OB Square","ZENOLOGY · SD-90\u003csmall>OB Square\u003c/small>","03:12부터 스트링보다 한 옥타브 아래에서 같은 선율을 연주합니다."],["Strings","ZENOLOGY · SD-90\u003csmall>St.Strings\u003c/small>","피아노 솔로에서 스트링의 300 Hz 대역을 줄이고 900 Hz 대역을 키웠습니다."],["Piano","EDIROL · Super Quartet\u003csmall>St.Concert\u003c/small>","03:27부터 클라비넷과 같은 선율을 연주합니다. 04:15에는 피아노만 남습니다."],["Clavinet","ZENOLOGY · SD-90 · Attack Clav 2\u003csmall>Touhou One · Attack Clav 1 &amp; 2 (L)\u003c/small>","본편 솔로 후반에는 왼쪽 클라비넷이 피아노보다 1.25박 늦게 따라옵니다."],["Saw","ZENOLOGY · SD-90\u003csmall>Oct.JP Saw\u003c/small>","03:35부터 전자피아노가 신시사이저와 같은 선율을 연주합니다."],["Electric piano","ZENOLOGY · SD-90\u003csmall>Brite FM EP\u003c/small>","03:43에 전체 합주로 돌아가기 직전, 전자피아노의 음색만 들을 수 있습니다."],["Flute","Touhou One\u003csmall>Flute vib\u003c/small>","낮은 화음에 리버브를 살짝 걸었습니다. 마지막에 피아노와 둘만 남는 순간을 들어 보세요."]],"legend":"영상에서 ‘ZENOLOGY · SD-90’으로 묶어 표기한 음색 중 플루트와 왼쪽 클라비넷은 Touhou One으로 연주했습니다.","mixer":"FL Studio 믹서","fx":[["파트별 EQ","Fruity Parametric EQ 2"],["리버브","Fruity Reeverb 2"],["마스터","Fruity Parametric EQ 2 → Fruity Limiter"],["드럼 샘플","Wizoo Processed Studio Kits · Gator Kit"]],"credits":"원작과 작곡　ZUN / 上海アリス幻樂団　·　재현　Lyca　·　동방 프로젝트 2차 창작"}};
+const soundNotes={"en":{"columns":["Part","Sound source / Patch","Effects"],"table":[["Kick","Wizoo · Gator Kit\u003csmall>GT01CKicks 9\u003c/small>","EQ · Reverb send −32.9 dB"],["Snare","Wizoo · Gator Kit\u003csmall>GT02ASnares 7 / GT02BSnares 6\u003c/small>","EQ · Reverb send −21.1 ~ −17.6 dB"],["Cymbals","Wizoo · Gator Kit\u003csmall>GT05 Hihat4 1 / 3 · GT06 Rides 7 · GT07 Crashes 8\u003c/small>","EQ · Reverb send −22.0 ~ −21.7 dB"],["Rock Bass","EDIROL · Super Quartet\u003csmall>Rock Bass (R)\u003c/small>","EQ · Reverb send −18 dB\u003csmall>Solo opening · Low shelf 60 Hz −7 dB\u003c/small>"],["Jazz Bass","EDIROL · Super Quartet\u003csmall>Jazz Bass (L)\u003c/small>","EQ · Reverb send −18 dB\u003csmall>Solo opening · Low shelf 85 Hz −5 dB\u003c/small>"],["OB Square","ZENOLOGY · SD-90\u003csmall>OB Square\u003c/small>","EQ · Reverb send −12.3 ~ −6.3 dB"],["Strings","ZENOLOGY · SD-90\u003csmall>St.Strings\u003c/small>","EQ · Reverb send −7 ~ −6 dB"],["Piano","EDIROL · Super Quartet\u003csmall>St.Concert\u003c/small>","EQ · Reverb send −17.6 ~ −13.9 dB"],["Clavinet","ZENOLOGY · SD-90\u003csmall>Attack Clav 1 &amp; 2\u003c/small>","EQ · Reverb send −18 ~ −12.5 dB"],["Saw","ZENOLOGY · SD-90\u003csmall>Oct.JP Saw\u003c/small>","EQ · Reverb send −15.5 ~ −10.3 dB"],["Electric piano","ZENOLOGY · SD-90\u003csmall>Brite FM EP\u003c/small>","EQ · Reverb send −17.4 ~ −17.3 dB"],["Flute","ZENOLOGY · SD-90\u003csmall>Flute vib\u003c/small>","EQ · Reverb send −19 dB"]],"legend":"","mixer":"FL Studio mixer","fx":[["Part EQ","Fruity Parametric EQ 2"],["Reverb send","Fruity Reeverb 2"],["Master","Fruity Parametric EQ 2 → Fruity Limiter"],["Drum samples","Wizoo Processed Studio Kits · Gator Kit"]],"credits":"Game and music by ZUN / Team Shanghai Alice　·　Recreation by Lyca　·　Touhou Project fan work"},"ja":{"columns":["パート","音源・音色","エフェクト"],"table":[["Kick","Wizoo · Gator Kit\u003csmall>GT01CKicks 9\u003c/small>","EQ · リバーブセンド −32.9 dB"],["Snare","Wizoo · Gator Kit\u003csmall>GT02ASnares 7 / GT02BSnares 6\u003c/small>","EQ · リバーブセンド −21.1 ~ −17.6 dB"],["Cymbals","Wizoo · Gator Kit\u003csmall>GT05 Hihat4 1 / 3 · GT06 Rides 7 · GT07 Crashes 8\u003c/small>","EQ · リバーブセンド −22.0 ~ −21.7 dB"],["Rock Bass","EDIROL · Super Quartet\u003csmall>Rock Bass (R)\u003c/small>","EQ · リバーブセンド −18 dB\u003csmall>ソロ前半 · ローシェルフ 60 Hz −7 dB\u003c/small>"],["Jazz Bass","EDIROL · Super Quartet\u003csmall>Jazz Bass (L)\u003c/small>","EQ · リバーブセンド −18 dB\u003csmall>ソロ前半 · ローシェルフ 85 Hz −5 dB\u003c/small>"],["OB Square","ZENOLOGY · SD-90\u003csmall>OB Square\u003c/small>","EQ · リバーブセンド −12.3 ~ −6.3 dB"],["Strings","ZENOLOGY · SD-90\u003csmall>St.Strings\u003c/small>","EQ · リバーブセンド −7 ~ −6 dB"],["Piano","EDIROL · Super Quartet\u003csmall>St.Concert\u003c/small>","EQ · リバーブセンド −17.6 ~ −13.9 dB"],["Clavinet","ZENOLOGY · SD-90\u003csmall>Attack Clav 1 &amp; 2\u003c/small>","EQ · リバーブセンド −18 ~ −12.5 dB"],["Saw","ZENOLOGY · SD-90\u003csmall>Oct.JP Saw\u003c/small>","EQ · リバーブセンド −15.5 ~ −10.3 dB"],["Electric piano","ZENOLOGY · SD-90\u003csmall>Brite FM EP\u003c/small>","EQ · リバーブセンド −17.4 ~ −17.3 dB"],["Flute","ZENOLOGY · SD-90\u003csmall>Flute vib\u003c/small>","EQ · リバーブセンド −19 dB"]],"legend":"","mixer":"FL Studio ミキサー","fx":[["パート別EQ","Fruity Parametric EQ 2"],["センドリバーブ","Fruity Reeverb 2"],["マスター","Fruity Parametric EQ 2 → Fruity Limiter"],["ドラム音源","Wizoo Processed Studio Kits · Gator Kit"]],"credits":"原作・作曲　ZUN / 上海アリス幻樂団　·　再現　Lyca　·　東方Project二次創作"},"ko":{"columns":["파트","음원과 음색","이펙트"],"table":[["Kick","Wizoo · Gator Kit\u003csmall>GT01CKicks 9\u003c/small>","EQ · 리버브 센드 −32.9 dB"],["Snare","Wizoo · Gator Kit\u003csmall>GT02ASnares 7 / GT02BSnares 6\u003c/small>","EQ · 리버브 센드 −21.1 ~ −17.6 dB"],["Cymbals","Wizoo · Gator Kit\u003csmall>GT05 Hihat4 1 / 3 · GT06 Rides 7 · GT07 Crashes 8\u003c/small>","EQ · 리버브 센드 −22.0 ~ −21.7 dB"],["Rock Bass","EDIROL · Super Quartet\u003csmall>Rock Bass (R)\u003c/small>","EQ · 리버브 센드 −18 dB\u003csmall>솔로 초반 · 로우 셸프 60 Hz −7 dB\u003c/small>"],["Jazz Bass","EDIROL · Super Quartet\u003csmall>Jazz Bass (L)\u003c/small>","EQ · 리버브 센드 −18 dB\u003csmall>솔로 초반 · 로우 셸프 85 Hz −5 dB\u003c/small>"],["OB Square","ZENOLOGY · SD-90\u003csmall>OB Square\u003c/small>","EQ · 리버브 센드 −12.3 ~ −6.3 dB"],["Strings","ZENOLOGY · SD-90\u003csmall>St.Strings\u003c/small>","EQ · 리버브 센드 −7 ~ −6 dB"],["Piano","EDIROL · Super Quartet\u003csmall>St.Concert\u003c/small>","EQ · 리버브 센드 −17.6 ~ −13.9 dB"],["Clavinet","ZENOLOGY · SD-90\u003csmall>Attack Clav 1 &amp; 2\u003c/small>","EQ · 리버브 센드 −18 ~ −12.5 dB"],["Saw","ZENOLOGY · SD-90\u003csmall>Oct.JP Saw\u003c/small>","EQ · 리버브 센드 −15.5 ~ −10.3 dB"],["Electric piano","ZENOLOGY · SD-90\u003csmall>Brite FM EP\u003c/small>","EQ · 리버브 센드 −17.4 ~ −17.3 dB"],["Flute","ZENOLOGY · SD-90\u003csmall>Flute vib\u003c/small>","EQ · 리버브 센드 −19 dB"]],"legend":"","mixer":"FL Studio 믹서","fx":[["파트별 EQ","Fruity Parametric EQ 2"],["리버브","Fruity Reeverb 2"],["마스터","Fruity Parametric EQ 2 → Fruity Limiter"],["드럼 샘플","Wizoo Processed Studio Kits · Gator Kit"]],"credits":"원작과 작곡　ZUN / 上海アリス幻樂団　·　재현　Lyca　·　동방 프로젝트 2차 창작"}};
 function renderSounds(language){
- const {columns,table,legend,mixer,fx,credits}=soundNotes[language];
+ const {columns,table,mixer,fx,credits}=soundNotes[language];
  $('tonesHead').innerHTML='<tr>'+columns.map(c=>'<th scope="col">'+c+'</th>').join('')+'</tr>';
  $('tones').replaceChildren();
  for(const [part,tone,effects] of table){
@@ -538,7 +526,6 @@ function renderSounds(language){
   row.innerHTML='<th scope="row">'+part+'</th><td>'+tone+'</td><td>'+effects+'</td>';
   row.lastElementChild.dataset.label=columns[2];
  }
- $('legend').textContent=legend;
  $('mixerName').textContent=mixer;
  $('mixer').innerHTML=fx.map(([name,value])=>'<dt>'+name+'</dt><dd>'+value+'</dd>').join('');
  $('credits').innerHTML=credits;
@@ -666,7 +653,7 @@ toggleControls(false);
 const engine=source();
 translate();
 engine.init();
-if(!document.getElementById('pair').hidden)setInterval(tick,60);
+setInterval(tick,60);
 </script>
 </body>
 </html>
