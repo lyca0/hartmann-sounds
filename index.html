@@ -272,7 +272,8 @@ const texts={
  introKey:['X로 원곡을 시작하고, 한 번 더 눌러 재현판으로 전환하세요.','Xで原曲を再生し、もう一度押すと再現版に切り替わります。','Press X to start the original. Press it again to hear the recreation.'],
  toA:['원곡으로 전환','原曲に切り替える','Switch to original'],
  toB:['재현판으로 전환','再現版に切り替える','Switch to recreation'],
- privacy:['연결하면 YouTube에 접속하고 이용약관에 동의하게 됩니다.','接続すると YouTube にアクセスし、利用規約に同意したものとみなされます。','Connecting loads YouTube and means you agree to its terms.'],
+ privacy:['X로 연결과 동시에 원곡을 재생할 수 있어요. 연결하면 YouTube에 접속하고 이용약관에 동의하게 됩니다.','Xで接続して原曲を再生できます。接続すると YouTube にアクセスし、利用規約に同意したものとみなされます。','Press X to connect and play the original. Connecting loads YouTube and means you agree to its terms.'],
+ starting:['원곡 재생 준비 중…','原曲を読み込み中…','Loading the original…'],
  connect:['YouTube 연결','YouTube に接続','Connect YouTube'],loading:['연결 중…','接続中…','Connecting…'],
  idle:['대기','待機中','Standby'],
  ready:['선택됨','選択中','Selected'],live:['듣는 중','再生中','Playing'],
@@ -319,7 +320,7 @@ function source(){
  const html=ids.map((id,i)=>'<label><b>'+(i?'B':'A')+'</b> <input aria-label="'+(i?'B':'A')+' offset" type="number" min="0" max="300" step="0.001" value="'+offset[i]+'" id="start'+i+'"><span data-t="sec"></span><button disabled id="now'+i+'" data-t="atNow"></button></label>').join('');
  $('specific').innerHTML='<details id="tune" class="details"><summary><span data-t="sync"></span>　<span id="offsets" class="num"></span></summary><p data-t="offsets"></p><div class="tuning">'+html+'</div><p class="flex"><button id="reset" data-t="reset"></button><button id="copy" data-t="copy"></button><span data-t="tuneNote"></span></p><div id="copied" role="status"></div></details>';
  if(['127.0.0.1','localhost'].includes(location.hostname))document.querySelector('[data-t="tuneNote"]').dataset.t='localLink';
- let apiTimer,pending=null,connected=false;
+ let apiTimer,pending=null,connected=false,queued=false;
  // A side can join only from its own listening action, a direct player click
  // or the explicit "start muted" button. Never start a player in a timer.
  const wanted=[false,false],retired=[false,false],pauseTimers=[0,0];
@@ -347,8 +348,14 @@ function source(){
  function request(i,s){
   clearTimeout(pauseTimers[i]);
   wanted[i]=true;retired[i]=false;
-  players[i].seekTo(offset[i]+s,true);
-  players[i].playVideo();
+  const player=players[i],at=offset[i]+s;
+  // Don't seek and play in separate commands while a newly cued video is loading.
+  if([-1,5].includes(player.getPlayerState())&&player.loadVideoById){
+   player.loadVideoById({videoId:ids[i],startSeconds:at});
+  }else{
+   if(Math.abs(raw(i)-at)>.025)player.seekTo(at,true);
+   player.playVideo();
+  }
  }
  function warmOther(){
   if(!ready||!playing||repeat||document.hidden)return;
@@ -397,12 +404,17 @@ function source(){
   jump(s);
  }
  function onReady(i){
-  loaded[i]=true;cue(i,pos);
+  if(loaded[i])return;
+  loaded[i]=true;
+  if(i!==0||!queued)cue(i,pos);
   if(!loaded.every(Boolean))return;
   clearTimeout(apiTimer);connected=true;
   toggleControls(true);$('connectBox').hidden=true;
   $('now0').disabled=$('now1').disabled=false;
   say('');
+  const launch=queued&&!document.hidden;
+  queued=false;
+  if(launch)start(0);
  }
  function switched(i,state){
   if(!connected)return;
@@ -426,7 +438,7 @@ function source(){
    if(i!==side){paint();return}
    if(pending&&pending.i===i&&Math.abs(measured(i)-pending.s)<.8)pending=null;
    if(!pending&&measured(i)<-.3)p.seekTo(offset[i],true);
-   playing=true;paint();
+   playing=true;started=true;paint();
   }else if(state===2&&wanted[i]){
    // YouTube can briefly report PAUSED while seeking or buffering. A
    // subsequent PLAYING event on the muted side must not take over.
@@ -463,6 +475,18 @@ function source(){
  }
  const api={
   running,
+  queueStart(){
+   if(ready||queued||document.hidden||!/^https?:$/.test(location.protocol))return;
+   queued=true;
+   const button=$('connect');
+   if(!button.disabled)button.click();
+   if(!ready){button.dataset.t='starting';button.textContent=t('starting')}
+  },
+  cancelStart(){
+   if(!queued)return;
+   queued=false;
+   $('connect').dataset.t='loading';$('connect').textContent=t('loading');
+  },
   init(){
    $('warm').onclick=warmOther;
    $('connectBox').hidden=false;showOffsets();
@@ -485,7 +509,7 @@ function source(){
     const script=document.createElement('script');
     script.src='https://www.youtube.com/iframe_api';
     script.referrerPolicy='strict-origin-when-cross-origin';
-    const error=()=>{if(!connected){say(t('fail'));$('connect').disabled=false;$('connect').dataset.t='connect';$('connect').textContent=t('connect');$('connect').onclick=()=>location.reload()}};
+    const error=()=>{if(!connected){queued=false;say(t('fail'));$('connect').disabled=false;$('connect').dataset.t='connect';$('connect').textContent=t('connect');$('connect').onclick=()=>location.reload()}};
     apiTimer=setTimeout(error,20000);script.onerror=()=>{clearTimeout(apiTimer);error()};document.head.append(script);
    };
   },
@@ -569,7 +593,6 @@ const toggleControls=on=>{
  for(const k of ['play','back','swap'])$(k).disabled=!on;
 };
 function paint(){
- if(playing)started=true;
  for(const i of [0,1]){
   $('deck'+i).classList.toggle('active',i===side);
   const live=playing&&i===side&&(engine.running?.(i)??true);
@@ -659,7 +682,11 @@ $('follow').onclick=()=>{repeat=false;paint()};
 $('repeat').onclick=()=>{repeat=true;engine.dropMuted?.();paint()};
 $('play').onclick=toggle;
 $('back').onclick=()=>jump(pos-5);
-function switchSide(){if(started)start(1-side,true);else start()}
+function switchSide(){
+ if(!ready){engine.queueStart?.();return}
+ if(started)start(1-side,true);
+ else if(!playing)start();
+}
 $('swap').onclick=switchSide;
 // Physical keys keep working with a Korean or Japanese keyboard layout.
 const shortcuts={
@@ -668,15 +695,21 @@ const shortcuts={
 };
 const physical={KeyA:'a',KeyB:'b',KeyX:'x',KeyR:'r',Space:' ',Digit1:'a',Numpad1:'a',Digit2:'b',Numpad2:'b'};
 document.addEventListener('keydown',e=>{
- if(!ready||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||dragging)return;
+ if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||dragging)return;
  if(e.target.closest('select,input:not([type="range"]),textarea,summary,a,[contenteditable]'))return;
  const key=physical[e.code]||e.key.toLowerCase();
+ if(!ready&&key!=='x'){
+  if(e.key==='Escape')engine.cancelStart?.();
+  return;
+ }
  const action=shortcuts[key==='1'?'a':key==='2'?'b':key];
  if(!action)return;
  e.preventDefault();
  if(!e.repeat)action();
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pause()});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){engine.cancelStart?.();if(playing)pause()}
+});
 toggleControls(false);
 const engine=source();
 translate();
