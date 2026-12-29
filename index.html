@@ -188,6 +188,30 @@ footer a{color:inherit;font-size:inherit;text-decoration:underline}
  #mixer{row-gap:3px}
  #credits{padding-top:6px}
 }
+/* Keep all listening cues outside the embedded YouTube players. */
+.pair{--listen:#82efd0}
+.pair:is(.localpair,:has(.youtube)) .bar{
+ margin:0;min-height:40px;padding:7px 10px;background:#282828;color:#bbb;
+ border-radius:5px 5px 0 0;container-type:inline-size
+}
+.deck .letter{background:#3a3a3a;color:#ccc}
+.deck.active .letter{background:#eee;color:#161616}
+.deck.listening .bar{background:var(--listen);color:#092721}
+.deck.listening .letter{background:#092721;color:var(--listen)}
+.deck.listening :is(.status,.artist,.bar a){color:#12382e}
+.deck.listening .status{font-weight:700}
+.deck.listening .view{box-shadow:0 0 0 3px var(--listen)}
+.deck.listening .bar{box-shadow:0 0 0 3px var(--listen)}
+.deck .status{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.deck .status:empty{display:none}
+.deck.listening .status::before{
+ content:"";width:3px;height:16px;background:currentColor;
+ box-shadow:-5px 0 0 -0.4px currentColor,5px 0 0 -0.4px currentColor;
+ margin:0 6px;clip-path:polygon(-200% 28%,-50% 28%,-50% 0,150% 0,150% 18%,300% 18%,300% 82%,150% 82%,150% 100%,-50% 100%,-50% 72%,-200% 72%)
+}
+.localpair:has(.listening) .deck:not(.active) .view{filter:grayscale(1) brightness(.52)}
+@container (max-width:360px){.bar .artist{display:none}}
+@container (max-width:285px){.bar .flex{gap:4px}.bar strong{font-size:14px}.bar .status,.bar a{font-size:11px}}
 </style>
 </head>
 <body>
@@ -250,6 +274,7 @@ const texts={
  toB:['재현판으로 전환','再現版に切り替える','Switch to recreation'],
  privacy:['연결하면 YouTube에 접속하고 이용약관에 동의하게 됩니다.','接続すると YouTube にアクセスし、利用規約に同意したものとみなされます。','Connecting loads YouTube and means you agree to its terms.'],
  connect:['YouTube 연결','YouTube に接続','Connect YouTube'],loading:['연결 중…','接続中…','Connecting…'],
+ idle:['대기','待機中','Standby'],
  ready:['선택됨','選択中','Selected'],live:['듣는 중','再生中','Playing'],
  follow:['이어 듣기','続きから','Continue'],repeat:['같은 지점부터','同じ位置から','Same starting point'],
  change:['전환','切替','Switch'],toggle:['재생 · 정지','再生・一時停止','play / pause'],
@@ -286,7 +311,7 @@ texts.pending=['v27 본편 등록 전 미리보기','v27 本編登録前のプ�
 const segments=[[0,["7/8 도입","8分の7拍子","7/8 intro"]],[20.258,["첫 4/4 전환","4拍子へ","Into 4/4"]],[31.687,["7/8 가속","加速する7/8","7/8 accelerando"]],[62.39,["솔로 직전 4/4","ソロ前の4拍子","4/4 build-up"]],[73.873,["피아노 솔로","ピアノソロ","Piano solo"]],[120.777,["7/8 리프 복귀","7/8のリフへ","7/8 reprise"]]];
 const local=false;
 function source(){
- const pair={"ids":["6YMP-IjytuA","rNtgS7j8vlI"],"defaults":[0.004,6]};
+ const pair={"ids":["6YMP-IjytuA","rNtgS7j8vlI"],"defaults":[0.199,6]};
  if(!pair)return {init(){ $('connectBox').hidden=false;$('connect').disabled=true;$('connect').dataset.t='pending';$('connect').textContent=t('pending');$('privacy').hidden=true; }};
  const {ids,defaults}=pair,players=[],loaded=[false,false];
  ids.forEach((id,i)=>{const a=$('out'+i);a.href='https://www.youtube.com/watch?v='+id;a.hidden=false});
@@ -414,7 +439,7 @@ function source(){
    if(nativeAction)paused();else pauseTimers[i]=setTimeout(paused,350);
   }else if(state===0&&wanted[i]){
    if(i===side)stopAtEnd();else{retire(i);resetSync();paint()}
-  }else if(state===3&&paired()){aligned=false;paint()}
+  }else if(state===3&&(i===side||paired())){aligned=false;paint()}
  }
  function apiLoaded(){
   for(let i=0;i<2;i++){
@@ -437,6 +462,7 @@ function source(){
   }
  }
  const api={
+  running,
   init(){
    $('warm').onclick=warmOther;
    $('connectBox').hidden=false;showOffsets();
@@ -546,7 +572,9 @@ function paint(){
  if(playing)started=true;
  for(const i of [0,1]){
   $('deck'+i).classList.toggle('active',i===side);
-  $('status'+i).textContent=i===side?t(playing?'live':'ready'):'';
+  const live=playing&&i===side&&(engine.running?.(i)??true);
+  $('deck'+i).classList.toggle('listening',live);
+  $('status'+i).textContent=i===side?t(live?'live':playing?'syncing':'ready'):playing?t(local?'muted':'idle'):'';
  }
  const label=started?t(side?'toA':'toB'):t('introKey');
  $('swap').dataset.action=started?'switch':'start';
