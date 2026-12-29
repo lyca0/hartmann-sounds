@@ -307,11 +307,11 @@ const texts={
  localLink:['이 주소는 이 PC에서만 열려요.','このリンクはこのPC専用です。','This preview link only works on this computer.'],
  tuneNote:['선택한 구간의 곡 위치와 두 영상의 첫 박을 함께 저장해요.','選んだ曲位置と両動画の開始時刻をリンクに保存します。','The link remembers both offsets and the selected passage.']
 };
-texts.pending=['v27 본편 등록 전 미리보기','v27 本編登録前のプレビュー','Preview · waiting for the v27 video'];
+texts.pending=['v28 본편 등록 전 미리보기','v28 本編登録前のプレビュー','Preview · waiting for the v28 video'];
 const segments=[[0,["7/8 도입","8分の7拍子","7/8 intro"]],[20.258,["첫 4/4 전환","4拍子へ","Into 4/4"]],[31.687,["7/8 가속","加速する7/8","7/8 accelerando"]],[62.39,["솔로 직전 4/4","ソロ前の4拍子","4/4 build-up"]],[73.873,["피아노 솔로","ピアノソロ","Piano solo"]],[120.777,["7/8 리프 복귀","7/8のリフへ","7/8 reprise"]]];
 const local=false;
 function source(){
- const pair={"ids":["6YMP-IjytuA","rNtgS7j8vlI"],"defaults":[0.199,6]};
+ const pair={"ids":["6YMP-IjytuA","iisyQhUacjY"],"defaults":[0.199,6]};
  if(!pair)return {init(){ $('connectBox').hidden=false;$('connect').disabled=true;$('connect').dataset.t='pending';$('connect').textContent=t('pending');$('privacy').hidden=true; }};
  const {ids,defaults}=pair,players=[],loaded=[false,false];
  ids.forEach((id,i)=>{const a=$('out'+i);a.href='https://www.youtube.com/watch?v='+id;a.hidden=false});
